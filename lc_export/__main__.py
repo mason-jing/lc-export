@@ -11,15 +11,7 @@ from getpass import getpass
 from pathlib import Path
 
 from lc_export._version import __version__
-from lc_export.exporter import (
-    DEFAULT_PROBLEM_FOLDER_NAME,
-    DEFAULT_PROBLEM_STATEMENT_CONTENT,
-    DEFAULT_PROBLEM_STATEMENT_FILENAME,
-    DEFAULT_SUBMISSION_FILENAME,
-    ExportOptions,
-    NoSubmissionsError,
-    export_submissions,
-)
+from lc_export.exporter import ExportOptions, NoSubmissionsError, export_submissions
 from lc_export.leetcode import LeetCode, LeetCodeAPIError
 from lc_export.logging_config import configure_logging
 from lc_export.utils import VALID_PROGRAMMING_LANGUAGES
@@ -42,8 +34,7 @@ def parse_args():
     parser.add_argument(
         "--problem-folder-name",
         type=str,
-        default=DEFAULT_PROBLEM_FOLDER_NAME,
-        help="problem folder name format",
+        help="custom problem folder name format ($name or ${name})",
     )
     parser.add_argument(
         "--no-problem-statement",
@@ -54,20 +45,17 @@ def parse_args():
     parser.add_argument(
         "--problem-statement-filename",
         type=str,
-        default=DEFAULT_PROBLEM_STATEMENT_FILENAME,
-        help="problem statement filename format",
+        help="custom problem statement filename format ($name or ${name})",
     )
     parser.add_argument(
         "--problem-statement-content",
         type=str,
-        default=DEFAULT_PROBLEM_STATEMENT_CONTENT,
-        help="problem statement content format",
+        help="custom problem statement content format ($name or ${name})",
     )
     parser.add_argument(
         "--submission-filename",
         type=str,
-        default=DEFAULT_SUBMISSION_FILENAME,
-        help="submission filename format",
+        help="custom submission filename format ($name or ${name})",
     )
     parser.add_argument(
         "--only-accepted",

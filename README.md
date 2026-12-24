@@ -36,6 +36,8 @@ up completely locally in your browser.
 
 If you prefer the terminal, there is a Python script that hits LeetCode's REST and GraphQL APIs to download your data.
 
+The Python CLI requires **Python 3.14 or newer** for native template string literals (t-strings).
+
 **How to run:**
 
 ```bash
@@ -49,6 +51,12 @@ Install the requirements once. The interactive launcher exports CSV to your Desk
 
 ```bash
 python3 -m lc_export --folder export --csv-output submissions.csv --no-problem-statement
+```
+
+Built-in file and statement formats use t-strings. Custom CLI formats still support `$name`, `${name}` and `$$` (a literal dollar sign), for example:
+
+```bash
+python3 -m lc_export --folder export --submission-filename '${id}.${extension}'
 ```
 
 *Note: The CLI will prompt you for your `LEETCODE_SESSION` cookie. You can find this in your browser's Developer

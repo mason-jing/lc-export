@@ -4,19 +4,10 @@ import logging
 from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
-from string import Template
 
 from lc_export.csv_export import submission_csv_row, write_submission_csv
 from lc_export.leetcode import LeetCode
-
-
-DEFAULT_PROBLEM_FOLDER_NAME = "${question_id}-${title_slug}"
-DEFAULT_PROBLEM_STATEMENT_FILENAME = "${question_id}-${title_slug}.md"
-DEFAULT_PROBLEM_STATEMENT_CONTENT = (
-    "<h1>${question_id} - ${title}</h1><h2>Difficulty: ${difficulty} - "
-    + '<a href="https://leetcode.com/problems/${title_slug}/">${title_slug}</a></h2>${content}'
-)
-DEFAULT_SUBMISSION_FILENAME = "${date_formatted} - ${status_display} - runtime ${runtime} - memory ${memory}.${extension}"
+from lc_export import templates
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,10 +19,11 @@ class ExportOptions:
     only_last_submission: bool = False
     languages: Collection[str] | None = None
     include_problem_statement: bool = True
-    problem_folder_name: str = DEFAULT_PROBLEM_FOLDER_NAME
-    problem_statement_filename: str = DEFAULT_PROBLEM_STATEMENT_FILENAME
-    problem_statement_content: str = DEFAULT_PROBLEM_STATEMENT_CONTENT
-    submission_filename: str = DEFAULT_SUBMISSION_FILENAME
+    # None selects the built-in t-string; strings are legacy custom formats.
+    problem_folder_name: str | None = None
+    problem_statement_filename: str | None = None
+    problem_statement_content: str | None = None
+    submission_filename: str | None = None
 
 
 class NoSubmissionsError(RuntimeError):
@@ -45,11 +37,6 @@ def export_submissions(leetcode: LeetCode, options: ExportOptions) -> int:
         raise ValueError("An output folder or CSV destination is required")
     if output_folder is not None:
         output_folder.mkdir(parents=True, exist_ok=True)
-
-    folder_template = Template(options.problem_folder_name)
-    statement_filename_template = Template(options.problem_statement_filename)
-    statement_content_template = Template(options.problem_statement_content)
-    submission_filename_template = Template(options.submission_filename)
 
     problem_info: dict[str, tuple[Path | None, int, str]] = {}
     exported_languages: set[tuple[str, str]] = set()
@@ -78,16 +65,23 @@ def export_submissions(leetcode: LeetCode, options: ExportOptions) -> int:
             problem = leetcode.get_problem_statement(submission.title_slug)
             problem_folder = None
             if output_folder is not None:
-                problem_folder = output_folder / folder_template.substitute(**vars(problem))
+                problem_folder = output_folder / templates.problem_folder_name(
+                    problem, options.problem_folder_name
+                )
                 problem_folder.mkdir(parents=True, exist_ok=True)
                 if options.include_problem_statement:
-                    statement_path = problem_folder / statement_filename_template.substitute(**vars(problem))
+                    statement_path = problem_folder / templates.problem_statement_filename(
+                        problem, options.problem_statement_filename
+                    )
                     if not statement_path.exists():
-                        statement_path.write_text(statement_content_template.substitute(**vars(problem)), encoding="utf-8")
+                        statement_path.write_text(
+                            templates.problem_statement_content(problem, options.problem_statement_content),
+                            encoding="utf-8",
+                        )
             problem_info[submission.title_slug] = (problem_folder, problem.question_id, problem.title)
 
         problem_folder, question_id, title = problem_info[submission.title_slug]
-        filename = submission_filename_template.substitute(**vars(submission))
+        filename = templates.submission_filename(submission, options.submission_filename)
         if problem_folder is not None:
             code_path = problem_folder / filename
             if not code_path.exists():

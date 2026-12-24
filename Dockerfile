@@ -1,10 +1,8 @@
-FROM alpine:3.23.3
+FROM python:3.14-alpine
 
 RUN apk add --no-cache \
       nss \
-      ca-certificates \
-      python3 \
-      py3-pip
+      ca-certificates
 
 # Copy current directory to /usr/src/app
 ADD . /usr/app
@@ -14,6 +12,6 @@ WORKDIR /usr/app
 RUN mkdir -p out
 
 # Install lc-export
-RUN pip3 install --break-system-packages .
+RUN python -m pip install .
 
 ENTRYPOINT ["lc-export", "--folder", "out"]
