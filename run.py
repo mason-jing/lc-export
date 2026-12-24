@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
+from getpass import getpass
 from pathlib import Path
 
 
@@ -72,8 +73,8 @@ def main():
     print("=" * 50)
     print("\nPlease enter your LeetCode authentication cookies.\n")
 
-    session_cookie = input("LEETCODE_SESSION: ").strip()
-    csrf_token = input("csrftoken (optional): ").strip()
+    session_cookie = getpass("LEETCODE_SESSION: ").strip()
+    csrf_token = getpass("csrftoken (optional): ").strip()
 
     if not session_cookie:
         print("Error: LEETCODE_SESSION cookie is required!")
@@ -102,13 +103,13 @@ def main():
     print("\n⬇️  Downloading your LeetCode submissions (this may take a minute)...")
 
     cmd = [
-        sys.executable, "-m", "lc_export", "--cookies", cookie_string, "--folder", export_dir, "--no-problem-statement"
+        sys.executable, "-m", "lc_export", "--folder", export_dir, "--no-problem-statement"
     ]
     if only_accepted:
         cmd.append("--only-accepted")
 
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True)
+        result = subprocess.run(cmd, input=f"{cookie_string}\n", capture_output=True, text=True)
         success = generate_csv(export_dir)
 
         if not success:

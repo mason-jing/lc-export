@@ -7,6 +7,8 @@ Export your LeetCode submissions and related problem statements.
 import argparse
 import logging
 import os
+import sys
+from getpass import getpass
 from string import Template
 from typing import Optional
 
@@ -21,7 +23,10 @@ def parse_args():
         formatter_class=lambda prog: argparse.RawTextHelpFormatter("lc-export", width=80),
     )
 
-    parser.add_argument("--cookies", type=str, help="set LeetCode cookies")
+    parser.add_argument(
+        "--cookies", type=str,
+        help="set LeetCode cookies (prefer the hidden interactive prompt)",
+    )
     parser.add_argument("--folder", type=str, default=".", help="set output folder")
     parser.add_argument(
         "--problem-folder-name",
@@ -140,7 +145,8 @@ def main():
     args = parse_args()
     configure_logging(args)
 
-    logging.info("lc-export run with arguments: " + str(args))
+    safe_args = {key: value for key, value in vars(args).items() if key != "cookies"}
+    logging.info("lc-export run with arguments: %s", safe_args)
 
     problem_folder_name_template = Template(args.problem_folder_name)
     problem_statement_filename_template = Template(args.problem_statement_filename)
@@ -151,7 +157,10 @@ def main():
     cookies = args.cookies
 
     if not cookies:
-        cookies = input("Insert LeetCode cookies: ")
+        if sys.stdin.isatty():
+            cookies = getpass("Insert LeetCode cookies: ")
+        else:
+            cookies = input()
 
     if not leetcode.set_cookies(cookies):
         logging.error(

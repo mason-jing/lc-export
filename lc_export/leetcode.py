@@ -59,7 +59,7 @@ class LeetCode(object):
             logging.info("Login successful")
             return True
         else:
-            logging.warning(response_post.json())
+            logging.warning("Login failed (HTTP %s)", response_post.status_code)
             return False
 
     def set_cookies(self, cookies: str) -> bool:
@@ -107,7 +107,7 @@ class LeetCode(object):
         cookie_dict = self.session.cookies.get_dict()
         if "LEETCODE_SESSION" in cookie_dict:
             get_request = self.session.get(SUBMISSIONS_API_URL.format(0, 1))
-            logging.debug(get_request.text)
+            logging.debug("Login validation returned HTTP %s", get_request.status_code)
             sleep(1)  # cooldown time for get request
             if "detail" not in get_request.json():
                 logging.debug("User is logged in")
@@ -150,7 +150,7 @@ class LeetCode(object):
         ):
             logging.debug(f"Exporting submissions from {current} to {current + 20}")
             response = self.session.get(SUBMISSIONS_API_URL.format(current, 20))
-            logging.debug(response.content)
+            logging.debug("Submission request returned HTTP %s", response.status_code)
             response_json = response.json()
             if "submissions_dump" in response_json:
                 for submission_dict in response_json["submissions_dump"]:
@@ -181,7 +181,4 @@ class LeetCode(object):
             current += 20
             sleep(5)  # cooldown time for get request
         if "detail" in response_json:
-            logging.warning(
-                'LeetCode API error, detail found in response_json. response_json["detail"]: '
-                + str(response_json["detail"])
-            )
+            logging.warning("LeetCode API returned an error while fetching submissions")
