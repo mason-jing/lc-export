@@ -6,16 +6,22 @@ Export your LeetCode submissions and related problem statements.
 
 import argparse
 import logging
-import os
 import sys
 from getpass import getpass
 from pathlib import Path
-from string import Template
-from typing import Optional
 
 from lc_export._version import __version__
-from lc_export.csv_export import submission_csv_row, write_submission_csv
+from lc_export.exporter import (
+    DEFAULT_PROBLEM_FOLDER_NAME,
+    DEFAULT_PROBLEM_STATEMENT_CONTENT,
+    DEFAULT_PROBLEM_STATEMENT_FILENAME,
+    DEFAULT_SUBMISSION_FILENAME,
+    ExportOptions,
+    NoSubmissionsError,
+    export_submissions,
+)
 from lc_export.leetcode import LeetCode
+from lc_export.logging_config import configure_logging
 from lc_export.utils import VALID_PROGRAMMING_LANGUAGES
 
 
@@ -36,7 +42,7 @@ def parse_args():
     parser.add_argument(
         "--problem-folder-name",
         type=str,
-        default="${question_id}-${title_slug}",
+        default=DEFAULT_PROBLEM_FOLDER_NAME,
         help="problem folder name format",
     )
     parser.add_argument(
@@ -48,20 +54,19 @@ def parse_args():
     parser.add_argument(
         "--problem-statement-filename",
         type=str,
-        default="${question_id}-${title_slug}.md",
+        default=DEFAULT_PROBLEM_STATEMENT_FILENAME,
         help="problem statement filename format",
     )
     parser.add_argument(
         "--problem-statement-content",
         type=str,
-        default="<h1>${question_id} - ${title}</h1><h2>Difficulty: ${difficulty} - "
-                + '<a href="https://leetcode.com/problems/${title_slug}/">${title_slug}</a></h2>${content}',
+        default=DEFAULT_PROBLEM_STATEMENT_CONTENT,
         help="problem statement content format",
     )
     parser.add_argument(
         "--submission-filename",
         type=str,
-        default="${date_formatted} - ${status_display} - runtime ${runtime} - memory ${memory}.${extension}",
+        default=DEFAULT_SUBMISSION_FILENAME,
         help="submission filename format",
     )
     parser.add_argument(
@@ -126,39 +131,12 @@ def parse_args():
     return args
 
 
-def configure_logging(args):
-    logging_file_handler = logging.FileHandler("debug.log", encoding="UTF8")
-    logging_file_handler.setLevel(logging.DEBUG)
-
-    logging_stream_handler = logging.StreamHandler()
-
-    # Set stream logging level based on program arguments
-    logging_stream_handler.setLevel(logging.WARNING)
-    if args.verbose:
-        logging_stream_handler.setLevel(logging.INFO)
-    if args.extra_verbose:
-        logging_stream_handler.setLevel(logging.DEBUG)
-
-    logging.basicConfig(
-        level=logging.DEBUG,
-        format="%(asctime)s [%(levelname)s] %(filename)s:%(lineno)d - %(message)s",
-        handlers=[logging_file_handler, logging_stream_handler],
-    )
-
-
 def main():
     args = parse_args()
-    configure_logging(args)
-    csv_output = args.csv_output.resolve() if args.csv_output is not None else None
-    csv_rows: list[dict[str, str | int]] = []
+    configure_logging(verbose=args.verbose, extra_verbose=args.extra_verbose)
 
     safe_args = {key: value for key, value in vars(args).items() if key != "cookies"}
     logging.info("lc-export run with arguments: %s", safe_args)
-
-    problem_folder_name_template = Template(args.problem_folder_name)
-    problem_statement_filename_template = Template(args.problem_statement_filename)
-    problem_statement_template = Template(args.problem_statement_content)
-    submission_filename_template = Template(args.submission_filename)
 
     leetcode = LeetCode()
     cookies = args.cookies
@@ -170,117 +148,29 @@ def main():
             cookies = input()
 
     if not leetcode.set_cookies(cookies):
-        logging.error(
-            "Cookies not valid. Copy them from the Network tab of your browser by clicking on any leetcode.com request and going in Request Headers > cookie. Check README.md file for more information"
-        )
-        exit(1)
+        logging.error("Cookies not valid. Check README.md for more information.")
+        sys.exit(1)
 
-    # Create output folder if it doesn't already exist
-    if not os.path.exists(args.folder):
-        logging.info("Output folder not found, creating it")
-        os.mkdir(args.folder)
-    os.chdir(args.folder)
-
-    # Cache the folder name, question ID and title without retaining the full problem statement.
-    title_slug_to_problem_info: dict[str, tuple[str, int, str]] = {}
-    title_slug_to_exported_languages: dict[str, set[str]] = dict()
-
-    last_submission_timestamp: Optional[int] = None
-
+    options = ExportOptions(
+        output_folder=Path(args.folder),
+        csv_output=args.csv_output.resolve() if args.csv_output is not None else None,
+        only_accepted=args.only_accepted,
+        only_last_submission=args.only_last_submission,
+        languages=args.language,
+        include_problem_statement=not args.no_problem_statement,
+        problem_folder_name=args.problem_folder_name,
+        problem_statement_filename=args.problem_statement_filename,
+        problem_statement_content=args.problem_statement_content,
+        submission_filename=args.submission_filename,
+    )
     print("Exporting LeetCode submissions...")
-
-    for submission in leetcode.get_submissions():
-        if (
-                last_submission_timestamp is not None
-                and submission.timestamp > last_submission_timestamp
-        ):
-            logging.warning(
-                "Submissions are not in reverse chronological order, --only-last-submission flag might not work as expected if used."
-            )
-        last_submission_timestamp = submission.timestamp
-
-        if args.only_accepted and submission.status_display != "Accepted":
-            logging.info(
-                f"Skipping {submission.title_slug} {submission.date_formatted} because its status is '{submission.status_display}'"
-            )
-            continue
-
-        if args.language and submission.lang not in args.language:
-            logging.info(
-                f"Skipping {submission.title_slug} {submission.date_formatted} because its programming language is {submission.lang}"
-            )
-            continue
-
-        if submission.title_slug not in title_slug_to_exported_languages:
-            title_slug_to_exported_languages[submission.title_slug] = set()
-
-        if (
-                args.only_last_submission
-                and submission.title_slug in title_slug_to_exported_languages
-                and submission.lang
-                in title_slug_to_exported_languages[submission.title_slug]
-        ):
-            logging.info(
-                f"Skipping {submission.title_slug} {submission.date_formatted} in {submission.lang} because a more recent submission has already been exported"
-            )
-            continue
-        title_slug_to_exported_languages[submission.title_slug].add(submission.lang)
-
-        if submission.title_slug not in title_slug_to_problem_info:
-            problem_statement = leetcode.get_problem_statement(submission.title_slug)
-            problem_folder_name = problem_folder_name_template.substitute(
-                **problem_statement.__dict__
-            )
-            title_slug_to_problem_info[submission.title_slug] = (
-                problem_folder_name, problem_statement.question_id, problem_statement.title
-            )
-            if not os.path.exists(problem_folder_name):
-                os.mkdir(problem_folder_name)
-            os.chdir(problem_folder_name)
-
-            problem_statement_filename = problem_statement_filename_template.substitute(
-                **problem_statement.__dict__
-            )
-            if not args.no_problem_statement and not os.path.exists(
-                    problem_statement_filename
-            ):
-                with open(
-                        problem_statement_filename, "w+", encoding="utf-8"
-                ) as problem_statement_file:
-                    problem_statement_file.write(
-                        problem_statement_template.substitute(
-                            **problem_statement.__dict__
-                        )
-                    )
-        else:
-            problem_folder_name, _, _ = title_slug_to_problem_info[submission.title_slug]
-            os.chdir(problem_folder_name)
-
-        submission_filename = submission_filename_template.substitute(
-            **submission.__dict__
-        )
-        if not os.path.exists(submission_filename):
-            logging.info(f"Writing {submission.title_slug}/{submission_filename}")
-            sub_file = open(submission_filename, "w+", encoding="utf-8")
-            sub_file.write(submission.code)
-            sub_file.close()
-        else:
-            logging.info(
-                f"{submission.title_slug}/{submission_filename} already exists, skipping it"
-            )
-
-        if csv_output is not None:
-            _, question_id, title = title_slug_to_problem_info[submission.title_slug]
-            csv_rows.append(submission_csv_row(question_id, title, submission, submission_filename))
-
-        os.chdir("..")
-
-    if csv_output is not None:
-        if not csv_rows:
-            logging.error("Failed to generate CSV: no submission records found.")
-            sys.exit(1)
-        write_submission_csv(csv_output, csv_rows)
-        print(f"Exported {len(csv_rows)} submissions to {csv_output}")
+    try:
+        count = export_submissions(leetcode, options)
+    except NoSubmissionsError as exc:
+        logging.error("%s", exc)
+        sys.exit(1)
+    if options.csv_output is not None:
+        print(f"Exported {count} submissions to {options.csv_output}")
 
 
 if __name__ == "__main__":

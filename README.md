@@ -45,6 +45,12 @@ pip3 install -r requirements.txt
 python3 run.py
 ```
 
+Install the requirements once. The interactive launcher exports CSV to your Desktop without saving temporary source files. To export both code and CSV, run:
+
+```bash
+python3 -m lc_export --folder export --csv-output submissions.csv --no-problem-statement
+```
+
 *Note: The CLI will prompt you for your `LEETCODE_SESSION` cookie. You can find this in your browser's Developer
 Tools -> Application -> Cookies.*
 

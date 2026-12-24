@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 # launcher script
-import subprocess
+import logging
 import sys
 from getpass import getpass
 from pathlib import Path
-from tempfile import TemporaryDirectory
+
+from lc_export.exporter import ExportOptions, NoSubmissionsError, export_submissions
+from lc_export.leetcode import LeetCode
+from lc_export.logging_config import configure_logging
 
 
 def main():
@@ -31,34 +34,29 @@ def main():
     choice = input("Enter choice [1/2]: ").strip()
     only_accepted = choice != "2"
 
-    print("\n📦 Checking dependencies...")
-    try:
-        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", "requirements.txt"], check=True)
-    except Exception as e:
-        print(f"Failed to install dependencies from requirements.txt: {e}")
-        sys.exit(1)
-
+    configure_logging()
     print("\n⬇️  Downloading your LeetCode submissions (this may take a minute)...")
 
-    with TemporaryDirectory(prefix="lc-export-") as export_dir:
-        csv_output = Path.home() / "Desktop" / "LeetCode_Submissions.csv"
-        cmd = [
-            sys.executable, "-m", "lc_export", "--folder", export_dir,
-            "--no-problem-statement", "--csv-output", str(csv_output),
-        ]
-        if only_accepted:
-            cmd.append("--only-accepted")
+    csv_output = Path.home() / "Desktop" / "LeetCode_Submissions.csv"
+    try:
+        leetcode = LeetCode()
+        if not leetcode.set_cookies(cookie_string):
+            print("Invalid or expired LeetCode cookies.", file=sys.stderr)
+            sys.exit(1)
 
-        result = subprocess.run(cmd, input=f"{cookie_string}\n", capture_output=True, text=True)
+        count = export_submissions(
+            leetcode,
+            ExportOptions(csv_output=csv_output, only_accepted=only_accepted, include_problem_statement=False),
+        )
+    except NoSubmissionsError as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(1)
+    except Exception as exc:
+        logging.debug("Interactive export failed (%s)", type(exc).__name__)
+        print(f"Export failed ({type(exc).__name__}). See debug.log for details.", file=sys.stderr)
+        sys.exit(1)
 
-        if result.stdout:
-            print(result.stdout, end="")
-        if result.stderr:
-            print(result.stderr, file=sys.stderr, end="")
-
-        if result.returncode != 0:
-            print(f"Export failed (exit code {result.returncode}).", file=sys.stderr)
-            sys.exit(result.returncode)
+    print(f"Exported {count} submissions to {csv_output}")
 
 
 if __name__ == "__main__":
