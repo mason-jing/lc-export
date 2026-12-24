@@ -1,4 +1,4 @@
-"""Opt-in browser authentication using a dedicated, persistent Playwright profile."""
+"""Browser authentication using a dedicated, persistent Playwright profile."""
 
 from pathlib import Path
 from typing import TYPE_CHECKING

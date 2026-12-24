@@ -11,18 +11,8 @@ from typing import Any
 import requests
 
 from lc_export.leetcode_graphql import GRAPHQL_URL, question_detail_json, Problem
-from lc_export.leetcode_rest import (
-    BASE_URL,
-    LOGIN_URL,
-    SUBMISSIONS_API_URL,
-    Submission,
-)
-from lc_export.utils import (
-    dict_camelcase_to_snakecase,
-    language_to_extension,
-    remove_special_characters,
-    REQUEST_HEADERS,
-)
+from lc_export.leetcode_rest import SUBMISSIONS_API_URL, Submission
+from lc_export.utils import FILE_EXTENSIONS, REQUEST_HEADERS, remove_special_characters
 
 
 REQUEST_TIMEOUT = (5, 30)  # Connection timeout, read timeout (seconds).
@@ -42,28 +32,25 @@ class LeetCodeAuthenticationError(LeetCodeAPIError):
 
 class LeetCode:
     def __init__(self):
-        logging.debug("LeetCode class instantiated")
         self.session = requests.Session()
         self.session.headers.update(REQUEST_HEADERS)
         self.user_logged = False
         self.user_logged_expiration = datetime.datetime.now()
 
-    def _request(
+    def _request_json(
         self,
         method: Callable[..., requests.Response],
         url: str,
         *,
         operation: str,
-        retry: bool = False,
         **kwargs: Any,
-    ) -> requests.Response:
-        """Retry safe, read-only requests on transient failures only."""
-        attempts = MAX_ATTEMPTS if retry else 1
-        for attempt in range(1, attempts + 1):
+    ) -> dict[str, Any]:
+        """Request and validate JSON, retrying transient failures on read-only APIs."""
+        for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
                 response = method(url, timeout=REQUEST_TIMEOUT, **kwargs)
             except (requests.Timeout, requests.ConnectionError):
-                if attempt == attempts:
+                if attempt == MAX_ATTEMPTS:
                     raise LeetCodeAPIError(
                         f"LeetCode connection failed or timed out while {operation}"
                     ) from None
@@ -73,7 +60,13 @@ class LeetCode:
                 status = response.status_code
                 logging.debug("LeetCode returned HTTP %s while %s", status, operation)
                 if 200 <= status < 300:
-                    return response
+                    try:
+                        data = response.json()
+                    except ValueError:
+                        raise LeetCodeAPIError(f"Invalid LeetCode JSON response while {operation}") from None
+                    if not isinstance(data, dict):
+                        raise LeetCodeAPIError(f"Invalid LeetCode response structure while {operation}")
+                    return data
                 if status in {401, 403}:
                     self.user_logged = False
                     raise LeetCodeAuthenticationError(
@@ -84,7 +77,7 @@ class LeetCode:
                     raise LeetCodeAPIError(
                         f"LeetCode rate limit reached while {operation} (HTTP 429); try again later"
                     )
-                if status not in RETRYABLE_STATUS_CODES or attempt == attempts:
+                if status not in RETRYABLE_STATUS_CODES or attempt == MAX_ATTEMPTS:
                     raise LeetCodeAPIError(
                         f"LeetCode API returned an error while {operation} (HTTP {status})"
                     )
@@ -95,90 +88,22 @@ class LeetCode:
 
         raise LeetCodeAPIError(f"LeetCode request failed while {operation}")
 
-    def _request_json(
-        self,
-        method: Callable[..., requests.Response],
-        url: str,
-        *,
-        operation: str,
-        retry: bool = False,
-        **kwargs: Any,
-    ) -> dict[str, Any]:
-        response = self._request(method, url, operation=operation, retry=retry, **kwargs)
-        try:
-            data = response.json()
-        except ValueError:
-            raise LeetCodeAPIError(f"Invalid LeetCode JSON response while {operation}") from None
-        if not isinstance(data, dict):
-            raise LeetCodeAPIError(f"Invalid LeetCode response structure while {operation}")
-        return data
-
-    def log_in(self, username: str, password: str) -> bool:
-        """
-        Log in to LeetCode using username and password
-        :param username: LeetCode username
-        :param password: LeetCode password
-        :return: bool, true if login is successful, false otherwise
-        """
-        self.user_logged = False
-        try:
-            self._request(self.session.get, LOGIN_URL, operation="loading login page", retry=True)
-        except LeetCodeAuthenticationError:
-            return False
-
-        csrftoken = self.session.cookies.get("csrftoken")
-
-        headers = {"Origin": BASE_URL, "Referer": LOGIN_URL}
-        payload = {
-            "csrfmiddlewaretoken": csrftoken,
-            "login": username,
-            "password": password,
-        }
-
-        try:
-            response_post = self._request(
-                self.session.post, LOGIN_URL,
-                operation="logging in", headers=headers, data=payload,
-            )  # Never automatically repeat a credential submission.
-        except LeetCodeAuthenticationError:
-            return False
-
-        if response_post.status_code == 200 and self.is_user_logged():
-            logging.info("Login successful")
-            return True
-        else:
-            logging.warning("Login failed (HTTP %s)", response_post.status_code)
-            return False
-
     def set_cookies(self, cookies: str) -> bool:
-        """
-        Log in to LeetCode using cookies
-        :param cookies: string with cookies to set
-        :return: bool, true if login is successful, false otherwise
-        """
-        valid_cookies = True
+        """Parse a cookie header and verify its LeetCode session."""
         cookie_dict = {}
-
         for cookie in cookies.split(";"):
             if not cookie.strip():
                 continue
-            cookie_split = [el.strip() for el in cookie.split("=", 1)]
-            if len(cookie_split) != 2 or not cookie_split[0]:
-                valid_cookies = False
+            key, separator, value = cookie.partition("=")
+            if not separator or not key.strip():
                 break
-            cookie_dict[cookie_split[0]] = cookie_split[1]
+            cookie_dict[key.strip()] = value.strip()
+        else:
+            if cookie_dict.get("LEETCODE_SESSION"):
+                return self.set_cookie_values(cookie_dict)
 
-        valid_cookies = (
-                valid_cookies
-                and bool(cookie_dict.get("LEETCODE_SESSION"))
-        )
-        if not valid_cookies:
-            logging.error(
-                "Cookie format not valid. Expected to contain at least: 'LEETCODE_SESSION=value'"
-            )
-            return False
-
-        return self.set_cookie_values(cookie_dict)
+        logging.error("Cookie format not valid. Expected to contain at least: 'LEETCODE_SESSION=value'")
+        return False
 
     def set_cookie_values(self, cookies: Mapping[str, str]) -> bool:
         """Install LeetCode cookies without parsing, logging or exposing their values."""
@@ -197,10 +122,7 @@ class LeetCode:
         return False
 
     def is_user_logged(self) -> bool:
-        """
-        Check if user is logged in LeetCode account
-        :return: bool, true if user is logged in, false otherwise
-        """
+        """Verify the current session, reusing a recent successful validation."""
         if self.user_logged and datetime.datetime.now() < self.user_logged_expiration:
             return True
         self.user_logged = False
@@ -209,7 +131,7 @@ class LeetCode:
         try:
             data = self._request_json(
                 self.session.get, SUBMISSIONS_API_URL.format(0, 1),
-                operation="validating login", retry=True,
+                operation="validating login",
             )
         except LeetCodeAuthenticationError:
             return False
@@ -224,14 +146,10 @@ class LeetCode:
         return True
 
     def get_problem_statement(self, slug: str) -> Problem:
-        """
-        Get LeetCode problem statement
-        :param slug: problem identifier
-        :return: Problem
-        """
+        """Retrieve problem metadata and content."""
         response = self._request_json(
             self.session.post, GRAPHQL_URL,
-            operation="fetching problem statement", retry=True,
+            operation="fetching problem statement",
             json=question_detail_json(slug),
         )
         data = response.get("data")
@@ -239,7 +157,11 @@ class LeetCode:
         if response.get("errors") or not isinstance(question, dict):
             raise LeetCodeAPIError("Invalid LeetCode GraphQL response while fetching problem statement")
         try:
-            return Problem.from_dict(dict_camelcase_to_snakecase(question))
+            problem_data = question.copy()
+            for api_key, field in (("questionId", "question_id"), ("titleSlug", "title_slug")):
+                if api_key in problem_data:
+                    problem_data[field] = problem_data.pop(api_key)
+            return Problem.from_dict(problem_data)
         except (KeyError, TypeError, ValueError, AttributeError):
             raise LeetCodeAPIError("Invalid LeetCode problem data") from None
 
@@ -254,7 +176,7 @@ class LeetCode:
             submission["date_formatted"] = datetime.datetime.fromtimestamp(
                 submission["timestamp"]
             ).strftime("%Y-%m-%d %H.%M.%S")
-            submission["extension"] = language_to_extension(submission["lang"])
+            submission["extension"] = FILE_EXTENSIONS[submission["lang"]]
             for key, value in submission.items():
                 if isinstance(value, str) and key not in {"url", "code"}:
                     submission[key] = remove_special_characters(value)
@@ -263,10 +185,7 @@ class LeetCode:
             raise LeetCodeAPIError("Invalid LeetCode submission data") from None
 
     def get_submissions(self) -> Iterator[Submission]:
-        """
-        Get submissions for logged user
-        :return: Iterator[Submission], LeetCode submission
-        """
+        """Yield submissions from each validated API page."""
         if not self.is_user_logged():
             raise LeetCodeAuthenticationError("User is not logged in to LeetCode")
 
@@ -275,7 +194,7 @@ class LeetCode:
             logging.debug("Exporting submissions from %s to %s", offset, offset + PAGE_SIZE)
             page = self._request_json(
                 self.session.get, SUBMISSIONS_API_URL.format(offset, PAGE_SIZE),
-                operation="fetching submissions", retry=True,
+                operation="fetching submissions",
             )
             if "detail" in page:
                 raise LeetCodeAPIError("LeetCode API returned an error while fetching submissions")

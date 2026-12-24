@@ -2,7 +2,9 @@ from dataclasses import dataclass
 
 from dataclasses_json import dataclass_json
 
-GRAPHQL_URL = "https://leetcode.com/graphql"
+from lc_export.leetcode_rest import BASE_URL
+
+GRAPHQL_URL = BASE_URL + "/graphql"
 
 
 @dataclass_json

@@ -60,6 +60,8 @@ To export both code and CSV using browser authentication, run:
 python3 -m lc_export --auth browser --folder export --csv-output submissions.csv --no-problem-statement
 ```
 
+The CSV is generated directly from submission metadata. The former standalone `generate_csv.py` file-name parser has been retired; use `--csv-output` during export instead.
+
 Built-in file and statement formats use t-strings. Custom CLI formats still support `$name`, `${name}` and `$$` (a literal dollar sign), for example:
 
 ```bash

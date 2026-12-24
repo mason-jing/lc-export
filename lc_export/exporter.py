@@ -45,9 +45,10 @@ def export_submissions(leetcode: LeetCode, options: ExportOptions) -> int:
     count = 0
 
     for submission in leetcode.get_submissions():
-        if last_timestamp is not None and submission.timestamp > last_timestamp:
-            logging.warning("Submissions are not in reverse chronological order; latest-submission filtering may be inaccurate")
-        last_timestamp = submission.timestamp
+        if options.only_last_submission:
+            if last_timestamp is not None and submission.timestamp > last_timestamp:
+                logging.warning("Submissions are not in reverse chronological order; latest-submission filtering may be inaccurate")
+            last_timestamp = submission.timestamp
 
         if options.only_accepted and submission.status_display != "Accepted":
             logging.info("Skipping %s %s because its status is %s", submission.title_slug, submission.date_formatted, submission.status_display)
@@ -55,11 +56,12 @@ def export_submissions(leetcode: LeetCode, options: ExportOptions) -> int:
         if options.languages and submission.lang not in options.languages:
             logging.info("Skipping %s %s because its programming language is %s", submission.title_slug, submission.date_formatted, submission.lang)
             continue
-        key = (submission.title_slug, submission.lang)
-        if options.only_last_submission and key in exported_languages:
-            logging.info("Skipping %s %s in %s because a more recent submission has already been exported", submission.title_slug, submission.date_formatted, submission.lang)
-            continue
-        exported_languages.add(key)
+        if options.only_last_submission:
+            key = (submission.title_slug, submission.lang)
+            if key in exported_languages:
+                logging.info("Skipping %s %s in %s because a more recent submission has already been exported", submission.title_slug, submission.date_formatted, submission.lang)
+                continue
+            exported_languages.add(key)
 
         if submission.title_slug not in problem_info:
             problem = leetcode.get_problem_statement(submission.title_slug)
