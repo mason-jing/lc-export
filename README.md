@@ -43,24 +43,37 @@ The Python CLI requires **Python 3.14 or newer** for native template string lite
 ```bash
 git clone https://github.com/IamShreshth/lc-export.git
 cd lc-export
-pip3 install -r requirements.txt
+python3 -m pip install ".[browser]"
+python3 -m playwright install chromium
 python3 run.py
 ```
 
-Install the requirements once. The interactive launcher exports CSV to your Desktop without saving temporary source files. To export both code and CSV, run:
+Install the browser support and Chromium once. The interactive launcher exports CSV to your Desktop without saving temporary source files.
+
+On the first run, sign in to LeetCode in the opened Chromium window, complete any two-factor verification, then press Enter in the terminal. LC Export verifies your login and reuses the dedicated browser profile on later runs. If the session expires, sign in again. You do not need to find or copy cookies manually.
+
+The profile is stored locally in `~/.lc-export/browser-profile`, separate from your regular browser profile. It contains sensitive browser session data; do not share it or commit it to Git. The program does not read your regular Chrome or Edge profile, request your password in the terminal, or write the session token into a separate file. To switch accounts, sign out in the dedicated browser profile or remove that profile while the exporter browser is closed.
+
+To export both code and CSV using browser authentication, run:
 
 ```bash
-python3 -m lc_export --folder export --csv-output submissions.csv --no-problem-statement
+python3 -m lc_export --auth browser --folder export --csv-output submissions.csv --no-problem-statement
 ```
 
 Built-in file and statement formats use t-strings. Custom CLI formats still support `$name`, `${name}` and `$$` (a literal dollar sign), for example:
 
 ```bash
-python3 -m lc_export --folder export --submission-filename '${id}.${extension}'
+python3 -m lc_export --auth browser --folder export --submission-filename '${id}.${extension}'
 ```
 
-*Note: The CLI will prompt you for your `LEETCODE_SESSION` cookie. You can find this in your browser's Developer
-Tools -> Application -> Cookies.*
+**Cookie fallback and headless use:** The core CLI (`python3 -m lc_export`) retains cookie authentication by default, including when running in Docker or piping a cookie over stdin. You can use the interactive launcher without installing Playwright as follows:
+
+```bash
+python3 -m pip install -r requirements.txt
+python3 run.py --auth cookie
+```
+
+The CLI will prompt for the cookie without echoing it in the terminal; you can find `LEETCODE_SESSION` in your browser's Developer Tools under Application > Cookies. Browser mode is intended for a desktop with a visible browser.
 
 ---
 

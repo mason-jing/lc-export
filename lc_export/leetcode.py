@@ -4,7 +4,7 @@ LeetCode Python APIs for retrieving submitted problems and problem statements.
 
 import datetime
 import logging
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from time import sleep
 from typing import Any
 
@@ -178,9 +178,19 @@ class LeetCode:
             )
             return False
 
+        return self.set_cookie_values(cookie_dict)
+
+    def set_cookie_values(self, cookies: Mapping[str, str]) -> bool:
+        """Install LeetCode cookies without parsing, logging or exposing their values."""
+        if not cookies.get("LEETCODE_SESSION"):
+            return False
+
         self.user_logged = False
-        for cookie_key, cookie_value in cookie_dict.items():
-            self.session.cookies.set(cookie_key, cookie_value)
+        self.session.cookies.clear()
+        for cookie_key, cookie_value in cookies.items():
+            self.session.cookies.set(
+                cookie_key, cookie_value, domain="leetcode.com", path="/", secure=True,
+            )
         if self.is_user_logged():
             logging.info("Cookie set successful")
             return True

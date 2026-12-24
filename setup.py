@@ -24,6 +24,7 @@ setup(
     ],
     packages=find_packages(),
     install_requires=["dataclasses_json", "requests"],
+    extras_require={"browser": ["playwright>=1.56"]},
     python_requires=">=3.14",
     entry_points={
         "console_scripts": [

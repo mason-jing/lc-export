@@ -131,3 +131,6 @@ dmypy.json
 # IDE folders
 .vscode
 .idea
+
+# Local browser authentication data (normally stored in the user's home directory)
+.lc-export/

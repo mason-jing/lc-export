@@ -11,6 +11,7 @@ from getpass import getpass
 from pathlib import Path
 
 from lc_export._version import __version__
+from lc_export.browser_auth import BrowserLoginError, authenticate_with_browser
 from lc_export.exporter import ExportOptions, NoSubmissionsError, export_submissions
 from lc_export.leetcode import LeetCode, LeetCodeAPIError
 from lc_export.logging_config import configure_logging
@@ -26,6 +27,10 @@ def parse_args():
     parser.add_argument(
         "--cookies", type=str,
         help="set LeetCode cookies (prefer the hidden interactive prompt)",
+    )
+    parser.add_argument(
+        "--auth", choices=("browser", "cookie"), default="cookie",
+        help="authentication method (default: cookie; browser requires Playwright)",
     )
     parser.add_argument("--folder", type=str, default=".", help="set output folder")
     parser.add_argument(
@@ -106,6 +111,9 @@ def parse_args():
 
     args = parser.parse_args()
 
+    if args.auth == "browser" and args.cookies is not None:
+        parser.error("--cookies cannot be combined with --auth browser")
+
     if args.language_unprocessed:
         languages = args.language_unprocessed.split(",")
         args.language = [lang.strip() for lang in languages]
@@ -127,21 +135,25 @@ def main():
     logging.info("lc-export run with arguments: %s", safe_args)
 
     leetcode = LeetCode()
-    cookies = args.cookies
-
-    if not cookies:
-        if sys.stdin.isatty():
-            cookies = getpass("Insert LeetCode cookies: ")
-        else:
-            cookies = input()
-
     try:
-        authenticated = leetcode.set_cookies(cookies)
-    except LeetCodeAPIError as exc:
+        if args.auth == "browser":
+            authenticated = authenticate_with_browser(leetcode)
+        else:
+            cookies = args.cookies
+            if not cookies:
+                if sys.stdin.isatty():
+                    cookies = getpass("Insert LeetCode cookies: ")
+                else:
+                    cookies = input()
+            authenticated = leetcode.set_cookies(cookies)
+    except (LeetCodeAPIError, BrowserLoginError) as exc:
         logging.error("%s", exc)
         sys.exit(1)
     if not authenticated:
-        logging.error("Cookies not valid. Check README.md for more information.")
+        if args.auth == "browser":
+            logging.error("Browser login could not be verified. Retry after completing sign-in, or use --auth cookie.")
+        else:
+            logging.error("Cookies not valid. Check README.md for more information.")
         sys.exit(1)
 
     options = ExportOptions(
