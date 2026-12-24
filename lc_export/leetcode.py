@@ -81,8 +81,8 @@ class LeetCode(object):
             cookie_dict[cookie_split[0]] = cookie_split[1]
 
         valid_cookies = (
-            valid_cookies
-            and "LEETCODE_SESSION" in cookie_dict
+                valid_cookies
+                and "LEETCODE_SESSION" in cookie_dict
         )
         if not valid_cookies:
             logging.error(
@@ -113,7 +113,7 @@ class LeetCode(object):
                 logging.debug("User is logged in")
                 self.user_logged = True
                 self.user_logged_expiration = (
-                    datetime.datetime.now() + datetime.timedelta(hours=5)
+                        datetime.datetime.now() + datetime.timedelta(hours=5)
                 )
                 return True
         logging.error("User is not logged in or account is invalid!")
@@ -144,9 +144,9 @@ class LeetCode(object):
         current = 0
         response_json: Dict = {"has_next": True}
         while (
-            "detail" not in response_json
-            and "has_next" in response_json
-            and response_json["has_next"]
+                "detail" not in response_json
+                and "has_next" in response_json
+                and response_json["has_next"]
         ):
             logging.debug(f"Exporting submissions from {current} to {current + 20}")
             response = self.session.get(SUBMISSIONS_API_URL.format(current, 20))
@@ -168,9 +168,9 @@ class LeetCode(object):
                     )
                     for key in submission_dict:
                         if (
-                            type(submission_dict[key]) == str
-                            and key != "url"
-                            and key != "code"
+                                type(submission_dict[key]) == str
+                                and key != "url"
+                                and key != "code"
                         ):
                             submission_dict[key] = remove_special_characters(
                                 submission_dict[key]

@@ -8,7 +8,7 @@ import argparse
 import logging
 import os
 from string import Template
-from typing import Optional, Set
+from typing import Optional
 
 from lc_export._version import __version__
 from lc_export.leetcode import LeetCode
@@ -18,9 +18,7 @@ from lc_export.utils import VALID_PROGRAMMING_LANGUAGES
 def parse_args():
     parser = argparse.ArgumentParser(
         description="Export LeetCode submissions",
-        formatter_class=lambda prog: argparse.RawTextHelpFormatter(
-            "lc-export", width=80
-        ),
+        formatter_class=lambda prog: argparse.RawTextHelpFormatter("lc-export", width=80),
     )
 
     parser.add_argument("--cookies", type=str, help="set LeetCode cookies")
@@ -47,7 +45,7 @@ def parse_args():
         "--problem-statement-content",
         type=str,
         default="<h1>${question_id} - ${title}</h1><h2>Difficulty: ${difficulty} - "
-        + '<a href="https://leetcode.com/problems/${title_slug}/">${title_slug}</a></h2>${content}',
+                + '<a href="https://leetcode.com/problems/${title_slug}/">${title_slug}</a></h2>${content}',
         help="problem statement content format",
     )
     parser.add_argument(
@@ -73,13 +71,13 @@ def parse_args():
         dest="language_unprocessed",
         type=str,
         help="save submissions for specified programming languages.\n"
-        "syntax: --language=<lang1>,<lang2>,...\n"
-        "languages: python, python3, pythondata, c, cpp,\n"
-        "           csharp, java, kotlin, mysql, mssql,\n"
-        "           oraclesql, javascript, html, php, golang,\n"
-        "           scala, pythonml, rust, ruby, bash, swift,\n"
-        "           typescript, elixir, erlang, racket, dart\n"
-        "example: --language=python,cpp,java",
+             "syntax: --language=<lang1>,<lang2>,...\n"
+             "languages: python, python3, pythondata, c, cpp,\n"
+             "           csharp, java, kotlin, mysql, mssql,\n"
+             "           oraclesql, javascript, html, php, golang,\n"
+             "           scala, pythonml, rust, ruby, bash, swift,\n"
+             "           typescript, elixir, erlang, racket, dart\n"
+             "example: --language=python,cpp,java",
     )
     parser.add_argument(
         "-v",
@@ -176,8 +174,8 @@ def main():
 
     for submission in leetcode.get_submissions():
         if (
-            last_submission_timestamp is not None
-            and submission.timestamp > last_submission_timestamp
+                last_submission_timestamp is not None
+                and submission.timestamp > last_submission_timestamp
         ):
             logging.warning(
                 "Submissions are not in reverse chronological order, --only-last-submission flag might not work as expected if used."
@@ -200,10 +198,10 @@ def main():
             title_slug_to_exported_languages[submission.title_slug] = set()
 
         if (
-            args.only_last_submission
-            and submission.title_slug in title_slug_to_exported_languages
-            and submission.lang
-            in title_slug_to_exported_languages[submission.title_slug]
+                args.only_last_submission
+                and submission.title_slug in title_slug_to_exported_languages
+                and submission.lang
+                in title_slug_to_exported_languages[submission.title_slug]
         ):
             logging.info(
                 f"Skipping {submission.title_slug} {submission.date_formatted} in {submission.lang} because a more recent submission has already been exported"
@@ -227,10 +225,10 @@ def main():
                 **problem_statement.__dict__
             )
             if not args.no_problem_statement and not os.path.exists(
-                problem_statement_filename
+                    problem_statement_filename
             ):
                 with open(
-                    problem_statement_filename, "w+", encoding="utf-8"
+                        problem_statement_filename, "w+", encoding="utf-8"
                 ) as problem_statement_file:
                     problem_statement_file.write(
                         problem_statement_template.substitute(

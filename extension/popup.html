@@ -1,286 +1,286 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="utf-8">
-  <title>LC Export</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --leetcode-bg: #1a1a1a;          /* LeetCode base background */
-      --leetcode-panel: #262626;       /* LeetCode card panel */
-      --leetcode-hover: #333333;       /* LeetCode hover background */
-      --leetcode-border: #383838;      /* LeetCode borders */
-      --leetcode-text: #eff2f6;        /* LeetCode primary text */
-      --leetcode-muted: #8c8c8c;       /* LeetCode secondary/muted text */
-      --leetcode-accent: #ffa116;      /* LeetCode brand orange */
-      --leetcode-accent-hover: #e58f13;
-      --leetcode-green: #2cbb5d;       /* LeetCode green */
-    }
+    <meta charset="utf-8">
+    <title>LC Export</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --leetcode-bg: #1a1a1a; /* LeetCode base background */
+            --leetcode-panel: #262626; /* LeetCode card panel */
+            --leetcode-hover: #333333; /* LeetCode hover background */
+            --leetcode-border: #383838; /* LeetCode borders */
+            --leetcode-text: #eff2f6; /* LeetCode primary text */
+            --leetcode-muted: #8c8c8c; /* LeetCode secondary/muted text */
+            --leetcode-accent: #ffa116; /* LeetCode brand orange */
+            --leetcode-accent-hover: #e58f13;
+            --leetcode-green: #2cbb5d; /* LeetCode green */
+        }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-    body {
-      width: 320px;
-      background-color: var(--leetcode-bg);
-      font-family: 'Inter', -apple-system, sans-serif;
-      padding: 24px;
-      color: var(--leetcode-text);
-    }
+        body {
+            width: 320px;
+            background-color: var(--leetcode-bg);
+            font-family: 'Inter', -apple-system, sans-serif;
+            padding: 24px;
+            color: var(--leetcode-text);
+        }
 
-    .wrapper {
-      width: 100%;
-    }
+        .wrapper {
+            width: 100%;
+        }
 
-    /* Header: Flat logo, clean text */
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 24px;
-    }
+        /* Header: Flat logo, clean text */
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
 
-    .logo-img {
-      border-radius: 6px;
-      width: 32px;
-      height: 32px;
-      object-fit: cover;
-    }
+        .logo-img {
+            border-radius: 6px;
+            width: 32px;
+            height: 32px;
+            object-fit: cover;
+        }
 
-    .title {
-      font-size: 18px;
-      font-weight: 500;
-      letter-spacing: -0.025em;
-      color: var(--leetcode-text);
-    }
+        .title {
+            font-size: 18px;
+            font-weight: 500;
+            letter-spacing: -0.025em;
+            color: var(--leetcode-text);
+        }
 
-    /* Connection Status */
-    .status-panel {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 12px;
-      background-color: rgba(0, 0, 0, 0.25);
-      border-radius: 6px;
-      border: 1px solid var(--leetcode-border);
-      margin-bottom: 32px;
-    }
+        /* Connection Status */
+        .status-panel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background-color: rgba(0, 0, 0, 0.25);
+            border-radius: 6px;
+            border: 1px solid var(--leetcode-border);
+            margin-bottom: 32px;
+        }
 
-    .status-text {
-      font-size: 14px;
-      color: var(--leetcode-muted);
-    }
+        .status-text {
+            font-size: 14px;
+            color: var(--leetcode-muted);
+        }
 
-    .status-dot {
-      position: relative;
-      display: flex;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background-color: var(--leetcode-muted);
-    }
+        .status-dot {
+            position: relative;
+            display: flex;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--leetcode-muted);
+        }
 
-    .status-dot.connected {
-      background-color: var(--leetcode-green);
-    }
+        .status-dot.connected {
+            background-color: var(--leetcode-green);
+        }
 
-    .status-dot.disconnected {
-      background-color: #ef4444;
-    }
+        .status-dot.disconnected {
+            background-color: #ef4444;
+        }
 
-    /* Submission Mode Section */
-    .section-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--leetcode-muted);
-      letter-spacing: 0.05em;
-      margin-bottom: 12px;
-      text-transform: uppercase;
-    }
+        /* Submission Mode Section */
+        .section-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--leetcode-muted);
+            letter-spacing: 0.05em;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
 
-    .options-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 32px;
-    }
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 32px;
+        }
 
-    .option-label {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px;
-      border-radius: 6px;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      background-color: transparent;
-    }
+        .option-label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            background-color: transparent;
+        }
 
-    .option-label:hover {
-      background-color: var(--leetcode-panel);
-      border-color: var(--leetcode-border);
-    }
+        .option-label:hover {
+            background-color: var(--leetcode-panel);
+            border-color: var(--leetcode-border);
+        }
 
-    .option-label:has(input[type="radio"]:checked) {
-      border-color: var(--leetcode-border);
-      background-color: var(--leetcode-hover);
-    }
+        .option-label:has(input[type="radio"]:checked) {
+            border-color: var(--leetcode-border);
+            background-color: var(--leetcode-hover);
+        }
 
-    .option-label input[type="radio"] {
-      accent-color: var(--leetcode-accent);
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-    }
+        .option-label input[type="radio"] {
+            accent-color: var(--leetcode-accent);
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
 
-    .option-label span {
-      font-size: 14px;
-      color: var(--leetcode-muted);
-      transition: color 0.15s ease;
-    }
+        .option-label span {
+            font-size: 14px;
+            color: var(--leetcode-muted);
+            transition: color 0.15s ease;
+        }
 
-    .option-label:has(input[type="radio"]:checked) span {
-      color: var(--leetcode-text);
-      font-weight: 500;
-    }
+        .option-label:has(input[type="radio"]:checked) span {
+            color: var(--leetcode-text);
+            font-weight: 500;
+        }
 
-    /* Button: Flat solid color */
-    .export-button {
-      width: 100%;
-      background-color: var(--leetcode-accent);
-      color: #1a1a1a;
-      font-weight: 600;
-      padding: 10px 16px;
-      border-radius: 6px;
-      border: none;
-      font-size: 14px;
-      cursor: pointer;
-      transition: background-color 0.15s ease;
-      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-    }
+        /* Button: Flat solid color */
+        .export-button {
+            width: 100%;
+            background-color: var(--leetcode-accent);
+            color: #1a1a1a;
+            font-weight: 600;
+            padding: 10px 16px;
+            border-radius: 6px;
+            border: none;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        }
 
-    .export-button:hover:not(:disabled) {
-      background-color: var(--leetcode-accent-hover);
-    }
+        .export-button:hover:not(:disabled) {
+            background-color: var(--leetcode-accent-hover);
+        }
 
-    .export-button:disabled {
-      background-color: var(--leetcode-panel);
-      color: var(--leetcode-muted);
-      cursor: not-allowed;
-      border: 1px solid var(--leetcode-border);
-      box-shadow: none;
-    }
+        .export-button:disabled {
+            background-color: var(--leetcode-panel);
+            color: var(--leetcode-muted);
+            cursor: not-allowed;
+            border: 1px solid var(--leetcode-border);
+            box-shadow: none;
+        }
 
-    /* Progress & Logs */
-    .progress-panel {
-      margin-top: 24px;
-      display: none;
-    }
+        /* Progress & Logs */
+        .progress-panel {
+            margin-top: 24px;
+            display: none;
+        }
 
-    .progress-info {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      margin-bottom: 8px;
-    }
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
 
-    .progress-label {
-      color: var(--leetcode-muted);
-    }
+        .progress-label {
+            color: var(--leetcode-muted);
+        }
 
-    .progress-percent {
-      color: var(--leetcode-text);
-      font-weight: 500;
-    }
+        .progress-percent {
+            color: var(--leetcode-text);
+            font-weight: 500;
+        }
 
-    .progress-bar-bg {
-      width: 100%;
-      height: 6px;
-      background-color: rgba(0, 0, 0, 0.25);
-      border: 1px solid var(--leetcode-border);
-      border-radius: 9999px;
-      overflow: hidden;
-      margin-bottom: 12px;
-    }
+        .progress-bar-bg {
+            width: 100%;
+            height: 6px;
+            background-color: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--leetcode-border);
+            border-radius: 9999px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
 
-    .progress-bar-fill {
-      width: 0%;
-      height: 100%;
-      background-color: var(--leetcode-accent);
-      transition: width 0.2s ease;
-    }
+        .progress-bar-fill {
+            width: 0%;
+            height: 100%;
+            background-color: var(--leetcode-accent);
+            transition: width 0.2s ease;
+        }
 
-    .console-log {
-      width: 100%;
-      height: 72px;
-      background-color: rgba(0, 0, 0, 0.25);
-      border: 1px solid var(--leetcode-border);
-      border-radius: 6px;
-      padding: 8px 12px;
-      font-family: monospace;
-      font-size: 10px;
-      color: var(--leetcode-muted);
-      overflow-y: auto;
-      white-space: pre-wrap;
-      line-height: 1.4;
-    }
-  </style>
+        .console-log {
+            width: 100%;
+            height: 72px;
+            background-color: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--leetcode-border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: monospace;
+            font-size: 10px;
+            color: var(--leetcode-muted);
+            overflow-y: auto;
+            white-space: pre-wrap;
+            line-height: 1.4;
+        }
+    </style>
 </head>
 <body>
-  <div class="wrapper">
+<div class="wrapper">
     <!-- Header -->
     <div class="header">
-      <img src="icon.png" class="logo-img" alt="LC Export Logo">
-      <h1 class="title">LC Export</h1>
+        <img alt="LC Export Logo" class="logo-img" src="icon.png">
+        <h1 class="title">LC Export</h1>
     </div>
 
     <!-- Connection Status -->
     <div class="status-panel">
-      <span id="status-text" class="status-text">Checking session...</span>
-      <span id="status-indicator" class="status-dot"></span>
+        <span class="status-text" id="status-text">Checking session...</span>
+        <span class="status-dot" id="status-indicator"></span>
     </div>
 
     <!-- Submission Mode -->
     <div class="mb-8">
-      <h2 class="section-title">Submission Mode</h2>
-      
-      <div class="options-list">
-        <!-- Active Option -->
-        <label class="option-label">
-          <input type="radio" id="mode-accepted" name="mode" value="accepted" checked>
-          <span>Only Accepted Submissions</span>
-        </label>
+        <h2 class="section-title">Submission Mode</h2>
 
-        <!-- Inactive Option -->
-        <label class="option-label">
-          <input type="radio" id="mode-all" name="mode" value="all">
-          <span>All Submissions</span>
-        </label>
-      </div>
+        <div class="options-list">
+            <!-- Active Option -->
+            <label class="option-label">
+                <input checked id="mode-accepted" name="mode" type="radio" value="accepted">
+                <span>Only Accepted Submissions</span>
+            </label>
+
+            <!-- Inactive Option -->
+            <label class="option-label">
+                <input id="mode-all" name="mode" type="radio" value="all">
+                <span>All Submissions</span>
+            </label>
+        </div>
     </div>
 
     <!-- Button -->
-    <button id="export-btn" class="export-button" disabled>Export to ZIP</button>
+    <button class="export-button" disabled id="export-btn">Export to ZIP</button>
 
     <!-- Progress & Console Logs -->
-    <div id="progress-panel" class="progress-panel">
-      <div class="progress-info">
-        <span id="progress-label" class="progress-label">Exporting...</span>
-        <span id="progress-percent" class="progress-percent">0%</span>
-      </div>
-      <div class="progress-bar-bg">
-        <div id="progress-bar" class="progress-bar-fill"></div>
-      </div>
-      <div id="console-log" class="console-log">Initializing...</div>
+    <div class="progress-panel" id="progress-panel">
+        <div class="progress-info">
+            <span class="progress-label" id="progress-label">Exporting...</span>
+            <span class="progress-percent" id="progress-percent">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-bar"></div>
+        </div>
+        <div class="console-log" id="console-log">Initializing...</div>
     </div>
-  </div>
+</div>
 
-  <script src="jszip.min.js"></script>
-  <script src="popup.js"></script>
+<script src="jszip.min.js"></script>
+<script src="popup.js"></script>
 </body>
 </html>
