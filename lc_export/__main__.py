@@ -9,10 +9,12 @@ import logging
 import os
 import sys
 from getpass import getpass
+from pathlib import Path
 from string import Template
 from typing import Optional
 
 from lc_export._version import __version__
+from lc_export.csv_export import submission_csv_row, write_submission_csv
 from lc_export.leetcode import LeetCode
 from lc_export.utils import VALID_PROGRAMMING_LANGUAGES
 
@@ -28,6 +30,9 @@ def parse_args():
         help="set LeetCode cookies (prefer the hidden interactive prompt)",
     )
     parser.add_argument("--folder", type=str, default=".", help="set output folder")
+    parser.add_argument(
+        "--csv-output", type=Path, help="write a CSV index to the specified file"
+    )
     parser.add_argument(
         "--problem-folder-name",
         type=str,
@@ -144,6 +149,8 @@ def configure_logging(args):
 def main():
     args = parse_args()
     configure_logging(args)
+    csv_output = args.csv_output.resolve() if args.csv_output is not None else None
+    csv_rows: list[dict[str, str | int]] = []
 
     safe_args = {key: value for key, value in vars(args).items() if key != "cookies"}
     logging.info("lc-export run with arguments: %s", safe_args)
@@ -174,7 +181,8 @@ def main():
         os.mkdir(args.folder)
     os.chdir(args.folder)
 
-    title_slug_to_problem_folder_name: dict[str, str] = dict()
+    # Cache the folder name, question ID and title without retaining the full problem statement.
+    title_slug_to_problem_info: dict[str, tuple[str, int, str]] = {}
     title_slug_to_exported_languages: dict[str, set[str]] = dict()
 
     last_submission_timestamp: Optional[int] = None
@@ -218,13 +226,13 @@ def main():
             continue
         title_slug_to_exported_languages[submission.title_slug].add(submission.lang)
 
-        if submission.title_slug not in title_slug_to_problem_folder_name:
+        if submission.title_slug not in title_slug_to_problem_info:
             problem_statement = leetcode.get_problem_statement(submission.title_slug)
             problem_folder_name = problem_folder_name_template.substitute(
                 **problem_statement.__dict__
             )
-            title_slug_to_problem_folder_name[submission.title_slug] = (
-                problem_folder_name
+            title_slug_to_problem_info[submission.title_slug] = (
+                problem_folder_name, problem_statement.question_id, problem_statement.title
             )
             if not os.path.exists(problem_folder_name):
                 os.mkdir(problem_folder_name)
@@ -245,7 +253,8 @@ def main():
                         )
                     )
         else:
-            os.chdir(title_slug_to_problem_folder_name[submission.title_slug])
+            problem_folder_name, _, _ = title_slug_to_problem_info[submission.title_slug]
+            os.chdir(problem_folder_name)
 
         submission_filename = submission_filename_template.substitute(
             **submission.__dict__
@@ -260,7 +269,18 @@ def main():
                 f"{submission.title_slug}/{submission_filename} already exists, skipping it"
             )
 
+        if csv_output is not None:
+            _, question_id, title = title_slug_to_problem_info[submission.title_slug]
+            csv_rows.append(submission_csv_row(question_id, title, submission, submission_filename))
+
         os.chdir("..")
+
+    if csv_output is not None:
+        if not csv_rows:
+            logging.error("Failed to generate CSV: no submission records found.")
+            sys.exit(1)
+        write_submission_csv(csv_output, csv_rows)
+        print(f"Exported {len(csv_rows)} submissions to {csv_output}")
 
 
 if __name__ == "__main__":
