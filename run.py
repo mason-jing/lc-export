@@ -3,11 +3,11 @@
 import csv
 import os
 import re
-import shutil
 import subprocess
 import sys
 from getpass import getpass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 def get_desktop_path():
@@ -91,8 +91,6 @@ def main():
     choice = input("Enter choice [1/2]: ").strip()
     only_accepted = choice != "2"
 
-    export_dir = "temp_leetcode_data"
-
     print("\n📦 Checking dependencies...")
     try:
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", "requirements.txt"], check=True)
@@ -102,27 +100,26 @@ def main():
 
     print("\n⬇️  Downloading your LeetCode submissions (this may take a minute)...")
 
-    cmd = [
-        sys.executable, "-m", "lc_export", "--folder", export_dir, "--no-problem-statement"
-    ]
-    if only_accepted:
-        cmd.append("--only-accepted")
+    with TemporaryDirectory(prefix="lc-export-") as export_dir:
+        cmd = [
+            sys.executable, "-m", "lc_export", "--folder", export_dir, "--no-problem-statement"
+        ]
+        if only_accepted:
+            cmd.append("--only-accepted")
 
-    try:
         result = subprocess.run(cmd, input=f"{cookie_string}\n", capture_output=True, text=True)
-        success = generate_csv(export_dir)
 
-        if not success:
-            print("\n❌ Failed to generate CSV. Please ensure your cookies are valid and not expired.")
-            print("LC Export Output:")
-            print(result.stdout)
+        if result.returncode != 0:
+            print(f"Export failed (exit code {result.returncode}).", file=sys.stderr)
+            if result.stdout:
+                print(result.stdout)
             if result.stderr:
-                print(result.stderr)
+                print(result.stderr, file=sys.stderr)
+            sys.exit(result.returncode)
 
-    finally:
-        if os.path.exists(export_dir):
-            print("\n🧹 Cleaning up temporary files...")
-            shutil.rmtree(export_dir)
+        if not generate_csv(export_dir):
+            print("Failed to generate CSV: no submission records found.", file=sys.stderr)
+            sys.exit(1)
 
 
 if __name__ == "__main__":

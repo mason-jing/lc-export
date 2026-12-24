@@ -143,15 +143,13 @@ class LeetCode(object):
 
         current = 0
         response_json: Dict = {"has_next": True}
-        while (
-                "detail" not in response_json
-                and "has_next" in response_json
-                and response_json["has_next"]
-        ):
+        while "has_next" in response_json and response_json["has_next"]:
             logging.debug(f"Exporting submissions from {current} to {current + 20}")
             response = self.session.get(SUBMISSIONS_API_URL.format(current, 20))
             logging.debug("Submission request returned HTTP %s", response.status_code)
             response_json = response.json()
+            if "detail" in response_json:
+                raise RuntimeError("LeetCode API returned an error while fetching submissions")
             if "submissions_dump" in response_json:
                 for submission_dict in response_json["submissions_dump"]:
                     submission_dict["runtime"] = submission_dict["runtime"].replace(
@@ -180,5 +178,3 @@ class LeetCode(object):
 
             current += 20
             sleep(5)  # cooldown time for get request
-        if "detail" in response_json:
-            logging.warning("LeetCode API returned an error while fetching submissions")
