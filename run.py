@@ -6,7 +6,7 @@ from getpass import getpass
 from pathlib import Path
 
 from lc_export.exporter import ExportOptions, NoSubmissionsError, export_submissions
-from lc_export.leetcode import LeetCode
+from lc_export.leetcode import LeetCode, LeetCodeAPIError
 from lc_export.logging_config import configure_logging
 
 
@@ -48,7 +48,7 @@ def main():
             leetcode,
             ExportOptions(csv_output=csv_output, only_accepted=only_accepted, include_problem_statement=False),
         )
-    except NoSubmissionsError as exc:
+    except (NoSubmissionsError, LeetCodeAPIError) as exc:
         print(str(exc), file=sys.stderr)
         sys.exit(1)
     except Exception as exc:

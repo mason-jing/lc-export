@@ -20,7 +20,7 @@ from lc_export.exporter import (
     NoSubmissionsError,
     export_submissions,
 )
-from lc_export.leetcode import LeetCode
+from lc_export.leetcode import LeetCode, LeetCodeAPIError
 from lc_export.logging_config import configure_logging
 from lc_export.utils import VALID_PROGRAMMING_LANGUAGES
 
@@ -147,7 +147,12 @@ def main():
         else:
             cookies = input()
 
-    if not leetcode.set_cookies(cookies):
+    try:
+        authenticated = leetcode.set_cookies(cookies)
+    except LeetCodeAPIError as exc:
+        logging.error("%s", exc)
+        sys.exit(1)
+    if not authenticated:
         logging.error("Cookies not valid. Check README.md for more information.")
         sys.exit(1)
 
@@ -166,7 +171,7 @@ def main():
     print("Exporting LeetCode submissions...")
     try:
         count = export_submissions(leetcode, options)
-    except NoSubmissionsError as exc:
+    except (NoSubmissionsError, LeetCodeAPIError) as exc:
         logging.error("%s", exc)
         sys.exit(1)
     if options.csv_output is not None:
